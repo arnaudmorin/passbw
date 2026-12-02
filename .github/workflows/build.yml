@@ -1,0 +1,30 @@
+name: build
+
+on:
+  push:
+    branches: [master]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version: stable
+      - name: Test
+        run: make check
+      - name: Check the shell scripts
+        run: |
+          bash -n passbw-menu
+          bash -n completion.bash
+      - name: Build
+        run: make dist
+      - uses: actions/upload-artifact@v7
+        with:
+          archive: false # it already is one
+          path: passbw-linux-amd64.tar.gz
+          if-no-files-found: error

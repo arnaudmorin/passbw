@@ -1,0 +1,6 @@
+/passbw
+/dist/
+/passbw-*.tar.gz
+*.test
+*.out
+*.swp

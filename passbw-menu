@@ -1,0 +1,55 @@
+#!/usr/bin/env bash
+# Pick an item from a menu and copy its password, like passmenu.
+# With rofi, Alt+u copies the username instead.
+# Usage: passbw-menu [--type] [options for rofi or dmenu]
+
+set -o pipefail
+# Window managers often have a shorter PATH than shells: look next to this script.
+PATH="$(dirname -- "$(readlink -f -- "$0")"):$PATH"
+
+notify() { notify-send -a passbw "passbw" "$1" 2>/dev/null || echo "$1" >&2; }
+
+typeit=0
+if [[ $1 == "--type" ]]; then
+	typeit=1
+	shift
+	command -v xdotool >/dev/null || { notify "--type needs xdotool"; exit 1; }
+fi
+
+if command -v rofi >/dev/null; then
+	menu=(rofi -dmenu -i -no-custom -matching fuzzy -sort -sorting-method fzf -p pass
+		-kb-custom-1 Alt+u -mesg "Enter: password   Alt+u: username")
+else
+	menu=(dmenu -i -l 15 -p pass)
+fi
+
+errors=$(mktemp) || exit 1
+trap 'rm -f "$errors"' EXIT
+
+# An empty error is a cancelled password prompt.
+failed() { [[ -s $errors ]] && notify "$(<"$errors")"; exit 1; }
+
+names=$(passbw ls --flat 2>"$errors") || failed
+name=$("${menu[@]}" "$@" <<<"$names")
+case $? in
+	0) field=password ;;
+	10) field=username ;; # rofi's kb-custom-1
+	*) exit 0 ;;
+esac
+[[ -n $name ]] || exit 0
+
+if ((typeit)); then
+	content=$(passbw show -- "$name" 2>"$errors") || failed
+	if [[ $field == username ]]; then
+		value=$(sed -n '2,/^$/s/^username: //p' <<<"$content")
+		[[ -n $value ]] || { notify "$name has no username"; exit 1; }
+	else
+		value=${content%%$'\n'*}
+	fi
+	printf %s "$value" | xdotool type --clearmodifiers --file -
+else
+	clip=--clip
+	[[ $field == username ]] && clip=--clip=username
+	message=$(passbw show "$clip" -- "$name" 2>"$errors") || failed
+	notify "$message"
+fi
