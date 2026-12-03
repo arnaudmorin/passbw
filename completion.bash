@@ -7,7 +7,10 @@ _passbw() {
 		COMPREPLY=($(compgen -W "$commands" -- "$cur"))
 	else
 		case $cmd in
-			find|search|grep|login|lock|completion|help|version) return ;;
+			find|search|grep|login|lock|help|version) return ;;
+			completion)
+				((COMP_CWORD == 2)) && COMPREPLY=($(compgen -W "bash zsh" -- "$cur"))
+				return ;;
 		esac
 	fi
 	[[ $cur == -* ]] && return

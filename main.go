@@ -26,6 +26,9 @@ var errAborted = errors.New("aborted")
 //go:embed completion.bash
 var bashCompletion string
 
+//go:embed completion.zsh
+var zshCompletion string
+
 const usage = `Usage:
     passbw [ls] [--flat,-f] [subfolder]
         List passwords, as a tree or with one full name per line.
@@ -53,8 +56,8 @@ const usage = `Usage:
         Set the server and the account to use.
     passbw lock
         Forget the unlocked session.
-    passbw completion
-        Print the bash completion script.
+    passbw completion [bash|zsh]
+        Print the completion script of a shell, bash by default.
     passbw help
         Show this text.
     passbw version
@@ -100,7 +103,7 @@ func run(args []string) error {
 	case "version", "--version":
 		fmt.Println(program, version)
 	case "completion":
-		fmt.Print(bashCompletion)
+		return cmdCompletion(args[1:])
 	case "__complete":
 		return cmdComplete()
 	case clearClipboardCommand:
@@ -644,6 +647,18 @@ func cmdLock(args []string) error {
 	}
 	_, err = keyringDelete(newClient(cfg).cacheName())
 	return err
+}
+
+func cmdCompletion(args []string) error {
+	switch {
+	case len(args) == 0 || len(args) == 1 && args[0] == "bash":
+		fmt.Print(bashCompletion)
+	case len(args) == 1 && args[0] == "zsh":
+		fmt.Print(zshCompletion)
+	default:
+		return usageError(nil, "completion [bash|zsh]")
+	}
+	return nil
 }
 
 // cmdComplete lists all the names for shell completion, provided that the

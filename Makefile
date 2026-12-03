@@ -1,6 +1,15 @@
 PREFIX  ?= $(HOME)/.local
 BINDIR  ?= $(shell go env GOPATH)/bin
-COMPDIR ?= $(PREFIX)/share/bash-completion/completions
+SHELLNAME ?= $(notdir $(shell printenv SHELL))
+ifeq ($(SHELLNAME),zsh)
+COMPDIR  ?= $(PREFIX)/share/zsh/site-functions
+COMPFILE  = completion.zsh
+COMPNAME  = _passbw
+else
+COMPDIR  ?= $(PREFIX)/share/bash-completion/completions
+COMPFILE  = completion.bash
+COMPNAME  = passbw
+endif
 FUZZTIME ?= 1m
 
 export CGO_ENABLED = 0
@@ -15,15 +24,16 @@ build:
 install: build
 	install -D -m 755 passbw "$(DESTDIR)$(BINDIR)/passbw"
 	install -D -m 755 passbw-menu "$(DESTDIR)$(BINDIR)/passbw-menu"
-	install -D -m 644 completion.bash "$(DESTDIR)$(COMPDIR)/passbw"
+	install -D -m 644 $(COMPFILE) "$(DESTDIR)$(COMPDIR)/$(COMPNAME)"
 
 uninstall:
-	rm -f "$(DESTDIR)$(BINDIR)/passbw" "$(DESTDIR)$(BINDIR)/passbw-menu" "$(DESTDIR)$(COMPDIR)/passbw"
+	rm -f "$(DESTDIR)$(BINDIR)/passbw" "$(DESTDIR)$(BINDIR)/passbw-menu" "$(DESTDIR)$(COMPDIR)/$(COMPNAME)"
 
 # An archive to extract into ~/.local or /usr/local.
 dist:
 	rm -rf dist
-	$(MAKE) install DESTDIR=dist PREFIX= BINDIR=/bin
+	$(MAKE) install DESTDIR=dist PREFIX= BINDIR=/bin SHELLNAME=bash
+	install -D -m 644 completion.zsh dist/share/zsh/site-functions/_passbw
 	tar -C dist --owner=0 --group=0 -czf passbw-$(shell go env GOOS)-$(shell go env GOARCH).tar.gz bin share
 
 test:

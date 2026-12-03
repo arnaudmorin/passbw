@@ -8,6 +8,11 @@ Like [pass](https://www.passwordstore.org/), but for
     make install
     passbw login
 
+`make install` sets up completion for your shell, bash or zsh. With zsh, add
+this to `~/.zshrc` before `compinit`:
+
+    fpath+=~/.local/share/zsh/site-functions
+
 ## Use
 
     passbw                        # list everything
